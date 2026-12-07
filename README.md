@@ -50,4 +50,4 @@ flowchart TD
     CALLER --> USER2["You: inspect the diff, continue in the IMPL thread"]
 ```
 
-Every worker is a separate T3 thread bound to the orchestrator's worktree, so it sees the real uncommitted changes. `IMPL` and `FIX` write, `REVIEW` and `EVALUATE` are read-only, and only one writer runs at a time. The loop stops when nothing is worth fixing, after three fix cycles, or when the orchestrator needs a decision from you. It ends with `READY_FOR_HUMAN_REVIEW`, `NEEDS_ATTENTION`, `BLOCKED` or `FAILED`; nothing is committed or pushed.
+Every worker is a separate T3 thread bound to the orchestrator's worktree, so it sees the real uncommitted changes. `IMPL` and `FIX` write, `REVIEW` and `EVALUATE` are read-only, and only one writer runs at a time. The loop stops when nothing is worth fixing, after three fix cycles, or when the orchestrator needs a decision from you. It ends with `READY_FOR_HUMAN_REVIEW`, `NEEDS_ATTENTION`, `BLOCKED` or `FAILED`; nothing is committed or pushed. Each finished run appends one line to `%LOCALAPPDATA%\t3-implement\runs.log` with the status, cycle and finding counts, so the workflow can be judged after a set of real tasks.

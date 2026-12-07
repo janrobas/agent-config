@@ -200,7 +200,15 @@ Choose exactly one status:
 
 `READY_FOR_HUMAN_REVIEW` means ready for inspection, not approval to merge, publish or deploy.
 
-Write the final status into the state file. Post the final report in this thread, then send the caller a compact version with `t3_thread_send`. Use the caller's environment ID from the brief when it differs from yours.
+Write the final status into the state file. Then append one line to the run log: `%LOCALAPPDATA%\t3-implement\runs.log` on Windows, `${XDG_STATE_HOME:-$HOME/.local/state}/t3-implement/runs.log` on macOS/Linux. Create the folder if needed, append only, never rewrite the log.
+
+```
+<date> | <task> | <status> | reviews:<n> | fixes:<n> | fixed:<n> deferred:<n> rejected:<n> | userInterventions:<n>
+```
+
+`userInterventions` counts every time the user had to answer a question or give an approval during the run.
+
+Post the final report in this thread, then send the caller a compact version with `t3_thread_send`. Use the caller's environment ID from the brief when it differs from yours.
 
 The implementer thread stays in the same worktree and keeps its context. When the user wants to change something after the report, continue in that thread. Do not start a new `/implement` run for it.
 
