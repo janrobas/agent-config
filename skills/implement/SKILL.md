@@ -11,7 +11,9 @@ The orchestrator never writes code. This thread never implements the task direct
 
 ## Before you start
 
-- Confirm the core T3 MCP thread tools are available (`t3_thread_launch`, `t3_thread_read`, `t3_thread_wait`, `t3_thread_list`, `t3_thread_send`, `t3_worktree_status`). If they are not, say the skill only works in T3 Code and stop. `t3_worktree_list`, `t3_environment_read` and `link_issue` are optional helpers; skip the step that needs one if it is missing.
+- Confirm the core T3 MCP thread tools are available: `t3_thread_launch`, `t3_thread_read`, `t3_thread_wait`, `t3_thread_list`, `t3_thread_send`, `t3_pending_request`, `t3_worktree_status`. If one is missing, name it and stop; the workflow only runs in T3 Code.
+  - `t3_pending_request` is required. It is the only way to read and answer a worker's question; without it a worker that asks something stalls forever. Do not start the workflow without it.
+- `t3_worktree_list`, `t3_environment_read`, `t3_thread_search` and `link_issue` are optional helpers; skip the step that needs one if it is missing. `t3_thread_search` is only used to recover worker thread IDs when the orchestrator state file is lost. Its fallback: search thread titles with `t3_thread_list` and the `IMPL -` / `REVIEW <n> -` / `EVALUATE -` / `FIX <n> -` prefixes, and if that is unavailable too, ask the user for the links — never launch a replacement worker to "find out".
 - Confirm the referenced skills exist: `review-changes`, `worth-it`, `fix-in-thread`. Check the client's skill list or `~/.claude/skills/<name>/SKILL.md` and `~/.agents/skills/<name>/SKILL.md`. If one is missing, name it and stop; do not fake the step.
 - Read `references/orchestrator.md` from this skill folder (`~/.claude/skills/implement/references/orchestrator.md`, `~/.agents/skills/implement/references/orchestrator.md`, or the `agent-config` repo copy). It is the contract you will give the orchestrator.
 
@@ -60,12 +62,20 @@ Fill the caller line from `t3_thread_list` (`currentThreadId`), `t3_thread_read`
 
 1. Call `t3_worktree_status` to get this thread's `attached`, `worktreePath`, `branch` and `projectWorkspaceRoot`.
 2. Run `git status --porcelain` in that workspace (`worktreePath` when set, otherwise `projectWorkspaceRoot`). If it is not empty, stop and ask: commit or stash first, or proceed from the committed HEAD with those changes excluded. Never discard or move the user's changes yourself.
-3. Choose the base:
-   - On the default branch: `baseRef` = the current branch, `startFromOrigin: true`, so the work starts from fresh upstream.
-   - On any other branch: `baseRef` = the current branch, `startFromOrigin: false`, so committed work on that branch is included.
-   - With no remote or no upstream, use `startFromOrigin: false`.
+3. Choose the base. A clean working tree does not mean everything is pushed, so check the upstream first, in the workspace:
+   ```bash
+   git branch --show-current
+   git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}'
+   git rev-list --left-right --count '@{upstream}...HEAD'
+   ```
+   The last command prints `<behind> <ahead>`: commits on upstream that you do not have, and local commits that are not pushed. If there is no upstream or a command fails, treat it as "no upstream" and do not guess.
+   - Default branch, `ahead = 0`: `baseRef` = the current branch, `startFromOrigin: true`, so the work starts from fresh upstream.
+   - Default branch, `ahead > 0`: stop and ask whether to include the local committed work as the base (`startFromOrigin: false`, `baseRef` = the local branch) or intentionally start from upstream and exclude it (`startFromOrigin: true`). Name the count. Never exclude local commits without an answer.
+   - Default branch, diverged (`behind > 0` and `ahead > 0`): same question, with both counts.
+   - Any other branch: `baseRef` = the current branch, `startFromOrigin: false`, so committed work on that branch is included.
+   - No remote or no upstream: `baseRef` = the local committed HEAD, `startFromOrigin: false`.
    - If the user named a base, honor it.
-   - Use `t3_worktree_list` if you need to confirm which ref is current and which is the default.
+   - Use `t3_worktree_list` only to confirm which ref is current and which is the default. Do not fetch, switch, reset, stash or clean to resolve this; those are the user's branches.
 4. Choose a branch name. Follow the project's convention if documented; otherwise `implement/<short-slug>` (include the ticket key when there is one). Slug: lowercase, hyphens, at most 40 characters.
 
 If the task is an issue, use the issue title for the task title.
@@ -85,10 +95,10 @@ Call `t3_thread_launch`:
   - the full orchestrator contract under `## Orchestrator contract`,
   - `Start now with Phase 0.`
 - `delegatedFrom`: `{ environmentId, threadId: <this thread>, title: <this thread title> }` when you can read them, so T3 preserves the relationship.
-- `clientRequestId`: `implement-<slug>-orchestrator`.
+- `clientRequestId`: `implement-<caller-thread-id>-<slug>-orchestrator`, where `caller-thread-id` is this thread's ID from `t3_thread_list`. The ID is the idempotency key: two independent runs for the same task must never produce the same one, or T3 may hand back the earlier thread.
 - Omit `projectId`, model selection, runtime mode and interaction mode so the orchestrator inherits this thread's project and setup.
 
-If the call fails or its reply is lost, retry once with the **same** `clientRequestId`. Do not create a second orchestrator with a new ID. If the branch already exists, append a short unique suffix to the branch and retry once; report the branch actually used.
+If the call fails or its reply is lost, retry once with the **same** `clientRequestId`; that reuses the original request. Do not create a second orchestrator with a new ID. Only after a confirmed failure with no thread created may you retry with a `-retry` suffix. If the branch already exists, append a short unique suffix to the branch and retry once; report the branch actually used.
 
 After launch:
 

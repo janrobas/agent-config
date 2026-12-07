@@ -11,8 +11,9 @@ Tool names below are the T3 MCP thread tools. Your client may prefix them (`mcp_
 - All workers use the orchestrator's worktree. The default launch strategy is the project root, not your worktree, so `existing_worktree` is mandatory for every worker.
 - Never edit code, run destructive git commands, reset a branch, stash, clean, checkout, commit, push, merge, open a PR or deploy. You may run read-only inspection and the project's tests.
 - Record each worker's thread ID and link immediately after launch. No duplicate threads for a retry of the same operation.
+- Worker `clientRequestId`s include your own thread ID: `implement-<orchestrator-thread-id>-<slug>-<role>-<n>`. The ID is the idempotency key, so retrying a launch whose reply was lost reuses the same ID. A new ID (`-retry`) only after a confirmed failure with no thread created.
 - Re-read the state file at the start of every turn. Update it after every phase. Do not rely on memory alone.
-- If any worker asks a question, read it with `t3_pending_request`; answer routine questions from the brief, otherwise ask the user and relay the answer. A `waiting` status means a pending question or approval, not a finished run.
+- If any worker asks a question, read it with `t3_pending_request`; answer routine questions from the brief, otherwise ask the user and relay the answer. A `waiting` status means a pending question or approval, not a finished run. This tool is required: if it is unavailable, stop the affected step, say so, and do not leave a worker waiting on a question you cannot read.
 - Workers inherit your runtime mode. Do not request broader modes than yours, and do not bypass a permission prompt.
 - Never claim a test passed unless you ran it and saw the result.
 - Never invent user approval. Ask when a decision is consequential.
@@ -27,6 +28,8 @@ Keep the record outside the repository, in the OS temp folder:
 `<thread-id>` is your own thread ID (`currentThreadId` from `t3_thread_list`, or `parentThreadId` from `orchestrator_capabilities`). Create the folder and file with the shell at the start, and rewrite it after each phase. If it is missing when a turn starts, recreate it from this template before doing anything else.
 
 If the file is missing after work has started, recover the thread IDs and links with `t3_thread_search` using the task title and the prefixes `IMPL -`, `REVIEW <n> -`, `EVALUATE -` and `FIX <n> -`. Rebuild the state; do not create duplicate threads.
+
+If `t3_thread_search` is unavailable, list threads with `t3_thread_list` and match the same title prefixes, then record what you find. If that fails too, check the worktree with `git status` and `git diff` to see what already happened, and ask the user for the worker links before launching anything. Never launch a replacement worker to recover a lost ID: that duplicates the writer.
 
 ```markdown
 # Implement state: <title>
@@ -78,7 +81,7 @@ Launch one implementer thread with `t3_thread_launch`:
 
 - `title`: `IMPL - <task title>`
 - `workspaceStrategy`: `{ type: "existing_worktree", worktreePath: "<path>" }`
-- `clientRequestId`: `implement-<slug>-impl-1`
+- `clientRequestId`: `implement-<orchestrator-thread-id>-<slug>-impl-1`
 - `delegatedFrom`: `{ environmentId, threadId: <yours>, title: <yours> }`
 - `message`: a self-contained brief with:
   - the full task brief and acceptance criteria,
@@ -109,7 +112,7 @@ Launch a new reviewer thread for each review iteration. Do not reuse an implemen
 - `title`: `REVIEW <n> - <task title>`
 - `workspaceStrategy`: `{ type: "existing_worktree", worktreePath: "<path>" }`
 - `interactionMode`: `"plan"` when the provider supports it (keeps the reviewer read-only). If the review cannot complete in plan mode, relaunch without it and repeat the read-only rule.
-- `clientRequestId`: `implement-<slug>-review-<n>`
+- `clientRequestId`: `implement-<orchestrator-thread-id>-<slug>-review-<n>`
 - `delegatedFrom`: `{ environmentId, threadId: <yours>, title: <yours> }`
 - `message`:
   - `Load and follow the review-changes skill (invoke /review-changes if your client supports slash commands).`
@@ -131,7 +134,7 @@ Create one evaluator thread after the first review, then reuse it for later revi
 - `title`: `EVALUATE - <task title>`
 - `workspaceStrategy`: `{ type: "existing_worktree", worktreePath: "<path>" }`
 - `interactionMode`: `"plan"` when supported.
-- `clientRequestId`: `implement-<slug>-evaluate-1`
+- `clientRequestId`: `implement-<orchestrator-thread-id>-<slug>-evaluate-1`
 - `message`:
   - `Load and follow the worth-it skill, with these overrides.`
   - the review findings and the task context,
@@ -152,7 +155,7 @@ If there are no `FIX` items, go to Phase 6. If three fix cycles are already done
 Load the `fix-in-thread` skill and follow its contract, with one deliberate override: launch the fixer with `workspaceStrategy: { type: "existing_worktree", worktreePath: "<path>" }`. The skill's default launch would land in the project root, not this task's worktree.
 
 - `title`: `FIX <n> - <task title>`
-- `clientRequestId`: `implement-<slug>-fix-<n>`
+- `clientRequestId`: `implement-<orchestrator-thread-id>-<slug>-fix-<n>`
 - `delegatedFrom`: `{ environmentId, threadId: <yours>, title: <yours> }`
 - `message`:
   - the original task and relevant acceptance criteria,

@@ -7,10 +7,11 @@ description: Read-only review of the implementation in the current working tree 
 
 Review the actual code, not a summary. This skill is read-only: never edit, stage, commit, revert or delete anything, and never apply a fix. If you find a problem, report it.
 
-1. **Establish the scope.**
-   - If the user or the calling brief gave a task, acceptance criteria, base ref or PR, use them.
-   - Otherwise review the current working tree against its base: `git status --porcelain`, `git diff`, `git diff --cached`, `git ls-files --others --exclude-standard`. Read every changed and new file that matters.
-   - Do not review unrelated pre-existing changes unless they affect this task. Say what you left out.
+1. **Collect the actual changes.**
+   - Always inspect the working tree, even when a task, acceptance criteria or brief was supplied. Start with `git status --porcelain`, `git diff`, `git diff --cached` and `git ls-files --others --exclude-standard`. Read every changed and new file that matters.
+   - If a base ref or PR was supplied, inspect against it as well (`git diff <base>...HEAD`, `git log <base>..HEAD`, or the PR diff). The brief says what was intended; the working tree says what was done.
+   - Use the task and acceptance criteria to establish intended behavior, never as a reason to skip the code.
+   - Separate the changes belonging to this task from unrelated pre-existing ones. Do not review the unrelated ones unless they affect this task, and never silently omit a relevant change: say what you left out and why.
 
 2. **Understand the intent.** Read the task and acceptance criteria. Read the surrounding code and the project's AGENTS.md/CLAUDE.md conventions. Check how similar things are already done.
 

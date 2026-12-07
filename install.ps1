@@ -1,4 +1,8 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿param(
+    [switch]$SkillsOnly
+)
+
+$ErrorActionPreference = 'Stop'
 
 $repo = $PSScriptRoot
 $agentsFile = Join-Path $repo 'AGENTS.md'
@@ -40,17 +44,38 @@ function Set-AgentLink($path, $target) {
     Write-Host "$path -> $target"
 }
 
-# Claude Code: CLAUDE.md samo uvozi AGENTS.md, zato ne potrebuje simbolne povezave.
-$claudeFile = Join-Path $HOME '.claude\CLAUDE.md'
-New-Item -ItemType Directory -Force (Split-Path $claudeFile) | Out-Null
-Clear-Target $claudeFile
-$importLine = '@' + ($agentsFile -replace '\\', '/')
-# WriteAllText piše UTF-8 brez BOM, sicer Claude ne prepozna uvoza.
-[System.IO.File]::WriteAllText($claudeFile, $importLine + "`n")
-Write-Host "$claudeFile uvozi $agentsFile"
+# Ponovni zagon ne sme vsakič shraniti že pravilnega uvoza v novo .bak datoteko.
+function Write-ClaudeImport($path, $importLine) {
+    $expected = $importLine + "`n"
+    $existing = Get-Item $path -Force -ErrorAction SilentlyContinue
 
-Set-AgentLink (Join-Path $HOME '.codex\AGENTS.md') $agentsFile
-Set-AgentLink (Join-Path $HOME '.config\opencode\AGENTS.md') $agentsFile
+    if ($null -ne $existing -and -not $existing.LinkType) {
+        $current = [System.IO.File]::ReadAllText($path) -replace "`r`n", "`n"
+
+        if ($current -eq $expected) {
+            Write-Host "$path že uvaža $agentsFile"
+            return
+        }
+    }
+
+    New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
+    Clear-Target $path
+    # WriteAllText piše UTF-8 brez BOM, sicer Claude ne prepozna uvoza.
+    [System.IO.File]::WriteAllText($path, $expected)
+    Write-Host "$path uvozi $agentsFile"
+}
+
+if ($SkillsOnly) {
+    Write-Host 'Nameščam samo povezave do veščin, globalne nastavitve puščam pri miru.'
+} else {
+    # Claude Code: CLAUDE.md samo uvozi AGENTS.md, zato ne potrebuje simbolne povezave.
+    $claudeFile = Join-Path $HOME '.claude\CLAUDE.md'
+    $importLine = '@' + ($agentsFile -replace '\\', '/')
+    Write-ClaudeImport $claudeFile $importLine
+
+    Set-AgentLink (Join-Path $HOME '.codex\AGENTS.md') $agentsFile
+    Set-AgentLink (Join-Path $HOME '.config\opencode\AGENTS.md') $agentsFile
+}
 
 $skills = Get-ChildItem (Join-Path $repo 'skills') -Directory
 foreach ($skill in $skills) {
