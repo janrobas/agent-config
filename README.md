@@ -28,5 +28,7 @@ Skill folders are junctions and need neither.
 
 ## Skills
 
+- `review-changes`: read-only review of the current working tree against its task and acceptance criteria.
 - `worth-it`: triage review findings and say which are worth fixing.
 - `fix-in-thread`: hand agreed fixes to a new thread and check its diff. Works only in T3 Code (uses its tools).
+- `implement`: one command for the full workflow: orchestrate implementation, review, triage and fixes in separate T3 Code threads. Works only in T3 Code (uses its tools).

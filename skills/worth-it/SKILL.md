@@ -1,6 +1,6 @@
 ---
 name: worth-it
-description: Triage review findings (from /code-review, a PR review, a delegate or a colleague) against the user's principles and coding style, and say which are worth fixing. Use when the user asks whether findings or nits are "worth it", "worth visiting", "worth fixing", or invokes /worth-it.
+description: Triage review findings (from /review-changes, a PR review, a delegate or a colleague) against the user's principles and coding style, and say which are worth fixing. Use when the user asks whether findings or nits are "worth it", "worth visiting", "worth fixing", or invokes /worth-it.
 ---
 
 # Are these findings worth fixing?
