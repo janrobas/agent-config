@@ -22,15 +22,19 @@ function Clear-Target($path) {
     Write-Host "Obstoječe shranjeno kot $backup"
 }
 
-function Set-AgentLink($path, $target, $linkType) {
+function Set-AgentLink($path, $target) {
     New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
     Clear-Target $path
 
-    try {
-        New-Item -ItemType $linkType -Path $path -Target $target | Out-Null
+    $linkFlag = ''
+    if (Test-Path $target -PathType Container) {
+        $linkFlag = '/J'
     }
-    catch {
-        throw "Povezave $path ni bilo mogoče ustvariti. Za simbolne povezave vklopi Developer Mode ali zaženi kot administrator. $_"
+
+    # mklink, ker New-Item v PowerShell 5.1 zahteva administratorja tudi z vklopljenim Developer Mode.
+    cmd /c "mklink $linkFlag `"$path`" `"$target`"" | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Povezave $path ni bilo mogoče ustvariti. Za simbolne povezave vklopi Developer Mode ali zaženi kot administrator."
     }
 
     Write-Host "$path -> $target"
@@ -45,11 +49,11 @@ $importLine = '@' + ($agentsFile -replace '\\', '/')
 [System.IO.File]::WriteAllText($claudeFile, $importLine + "`n")
 Write-Host "$claudeFile uvozi $agentsFile"
 
-Set-AgentLink (Join-Path $HOME '.codex\AGENTS.md') $agentsFile 'SymbolicLink'
-Set-AgentLink (Join-Path $HOME '.config\opencode\AGENTS.md') $agentsFile 'SymbolicLink'
+Set-AgentLink (Join-Path $HOME '.codex\AGENTS.md') $agentsFile
+Set-AgentLink (Join-Path $HOME '.config\opencode\AGENTS.md') $agentsFile
 
 $skills = Get-ChildItem (Join-Path $repo 'skills') -Directory
 foreach ($skill in $skills) {
-    Set-AgentLink (Join-Path $HOME ".claude\skills\$($skill.Name)") $skill.FullName 'Junction'
-    Set-AgentLink (Join-Path $HOME ".agents\skills\$($skill.Name)") $skill.FullName 'Junction'
+    Set-AgentLink (Join-Path $HOME ".claude\skills\$($skill.Name)") $skill.FullName
+    Set-AgentLink (Join-Path $HOME ".agents\skills\$($skill.Name)") $skill.FullName
 }
