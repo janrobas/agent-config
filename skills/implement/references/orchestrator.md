@@ -202,6 +202,8 @@ Choose exactly one status:
 
 Write the final status into the state file. Post the final report in this thread, then send the caller a compact version with `t3_thread_send`. Use the caller's environment ID from the brief when it differs from yours.
 
+The implementer thread stays in the same worktree and keeps its context. When the user wants to change something after the report, continue in that thread. Do not start a new `/implement` run for it.
+
 `Final report from the implement orchestrator. Relay it to the user; do not start new work. <report>`
 
 Include the orchestrator link in both. If a link is null, show the thread ID and title instead. Never commit, push or open a PR as part of finishing.
@@ -234,7 +236,7 @@ Findings:
 - Rejected: <IDs and reasons>
 - Open: <IDs and severity>
 Risks and limitations: <real ones only>
-Next human action: inspect `git diff` in <worktree>; commit or open a PR when satisfied.
+Next human action: inspect `git diff` in <worktree>. To change something, continue in the implementer thread (<link>). Commit or open a PR when satisfied.
 ```
 
 ## Asking the user
