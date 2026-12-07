@@ -1,0 +1,32 @@
+# agent-config
+
+My global instructions and skills for AI coding agents (Claude Code, Codex, OpenCode, T3 Code).
+One source of truth, linked into each tool's config folder.
+
+```
+AGENTS.md      global instructions
+skills/        one folder per skill (SKILL.md)
+install.ps1    links everything into place (Windows)
+```
+
+## Install
+
+```powershell
+.\install.ps1
+```
+
+Run it again after adding a skill. Existing files and folders that are not links are renamed to `*.bak-<time>`, not deleted.
+
+| Tool | Global instructions | Skills |
+|---|---|---|
+| Claude Code / T3 Code | `~/.claude/CLAUDE.md` (imports `AGENTS.md`) | `~/.claude/skills/<name>` |
+| Codex | `~/.codex/AGENTS.md` | `~/.agents/skills/<name>` |
+| OpenCode | `~/.config/opencode/AGENTS.md` | `~/.claude/skills`, `~/.agents/skills` |
+
+`AGENTS.md` links are symbolic links: turn on Windows Developer Mode or run as administrator.
+Skill folders are junctions and need neither.
+
+## Skills
+
+- `worth-it`: triage review findings and say which are worth fixing.
+- `fix-in-thread`: hand agreed fixes to a new thread and check its diff. Works only in T3 Code (uses its tools).
