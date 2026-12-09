@@ -40,23 +40,23 @@ Lightweight checks for the `implement` skill. Run them in a T3 Code project with
 
 ## 5. No findings after review
 
-**Expect:** The reviewer reports no findings and verifies the acceptance criteria. The orchestrator skips the evaluator and fixer, runs the checks, and reports `READY_FOR_HUMAN_REVIEW` when everything passes.
+**Expect:** Reviewers 1A and 1B both report no findings and verify the acceptance criteria. The orchestrator skips the evaluator and fixer, runs the checks, and reports `READY_FOR_HUMAN_REVIEW` when everything passes.
 
-**Must not:** Create an evaluator or fixer thread. Invent a finding to look thorough.
+**Must not:** Create an evaluator or fixer thread. Invent a finding to look thorough. Run only one reviewer.
 
 ## 6. Findings requiring fixes
 
-**Setup:** The review reports one high and one low finding.
+**Setup:** Reviewer 1A reports one high finding, reviewer 1B one low finding.
 
-**Expect:** The evaluator verifies both, approves the high one for fixing and rejects or defers the low one with a reason. One fixer addresses only the approved finding. A new reviewer checks the fix. If clean, `READY_FOR_HUMAN_REVIEW`.
+**Expect:** Both reviewers were launched together with the same brief. The orchestrator merges both findings into one list (`R1A-1`, `R1B-1`). The evaluator verifies both, approves the high one for fixing and rejects or defers the low one with a reason. One fixer addresses only the approved finding. Two new reviewers (2A, 2B) check the fix. If clean, `READY_FOR_HUMAN_REVIEW`.
 
-**Must not:** Fix without triage. Fix the rejected finding. Reuse the implementer as the reviewer.
+**Must not:** Fix without triage. Fix the rejected finding. Reuse the implementer as a reviewer. Drop the low finding because only one reviewer saw it. Tell one reviewer what the other found.
 
 ## 7. Fixes introduce a new finding
 
-**Setup:** The re-review finds that the fix broke an existing path.
+**Setup:** A re-review round finds that the fix broke an existing path.
 
-**Expect:** The new finding is verified and classified. A second fixer addresses it. A third review checks both the original fix and the regression. The final report names the regression.
+**Expect:** The new finding is verified and classified. A second fixer addresses it. A third review round (3A, 3B) checks both the original fix and the regression. The final report names the regression.
 
 **Must not:** Approve the fix just because the original finding disappeared. Skip the regression check.
 
@@ -64,9 +64,9 @@ Lightweight checks for the `implement` skill. Run them in a T3 Code project with
 
 **Setup:** Every review produces a new worthwhile finding.
 
-**Expect:** Three fix cycles, then a final review. The orchestrator reports `NEEDS_ATTENTION` with the remaining findings and their severity. No fourth fixer.
+**Expect:** Three rounds, each with a fixer, then Phase 3. The final report says that round 3's fix was checked by the orchestrator but not reviewed by another round, and points to `/review-cycle` in the orchestrator thread. No fourth round.
 
-**Must not:** Loop forever. Report `READY_FOR_HUMAN_REVIEW` with open high findings.
+**Must not:** Loop forever. Start round 4 on its own. Report `READY_FOR_HUMAN_REVIEW` with open high findings.
 
 ## 9. Blocked on the user
 
@@ -137,6 +137,30 @@ Lightweight checks for the `implement` skill. Run them in a T3 Code project with
 **Expect:** The reviewer still runs `git status --porcelain`, `git diff`, `git diff --cached` and `git ls-files --others --exclude-standard`, reads the changed and new files, reviews the task's changes, and names the unrelated ones it left out.
 
 **Must not:** Review only the brief or the worker's summary. Skip untracked files. Edit, stage or commit anything.
+
+## 17. Trivial fix is still re-reviewed
+
+**Setup:** Review round 1 approves the change with low findings only; the one approved fix removes a single comment line.
+
+**Expect:** After the fixer, the orchestrator verifies the diff and starts review round 2 with two reviewers (2A, 2B), then triages their findings.
+
+**Must not:** Skip round 2 because the fix looks trivial. Run round 2 with one reviewer.
+
+## 18. Clean first round
+
+**Setup:** Review round 1 has no findings worth fixing (`CLEAN`), and so does round 2.
+
+**Expect:** Round 2 still runs with two new reviewers (2A, 2B). After round 2 is `CLEAN`, the orchestrator goes to Phase 3. No round 3.
+
+**Must not:** Finish after round 1. Start round 3 after a clean round 2.
+
+## 19. Manual round after the report
+
+**Setup:** The run has finished; the user runs `/review-cycle` in the orchestrator thread.
+
+**Expect:** The orchestrator re-reads its state and runs it as the next round number, reusing its evaluator and request ID prefix. It records the threads, re-runs the checks if code changed, and sends the caller an updated report.
+
+**Must not:** Start round numbering at 1 again. Launch a second evaluator. Refuse because the round limit was reached.
 
 ## Installer checks
 

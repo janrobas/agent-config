@@ -1,11 +1,11 @@
 ---
 name: implement
-description: End-to-end implementation workflow from one command: resolve the task, normalize acceptance criteria, create a T3 Code orchestrator thread, then delegate implementation, independent review, worth-it triage and fixes to separate threads. Use only when the user invokes /implement or explicitly asks for this multi-thread workflow; do not use for ordinary implementation requests.
+description: End-to-end implementation workflow from one command: resolve the task, normalize acceptance criteria, create a T3 Code orchestrator thread, then delegate implementation to a separate thread and run two or three review-cycle rounds (two independent reviews, worth-it triage, fixes). Use only when the user invokes /implement or explicitly asks for this multi-thread workflow; do not use for ordinary implementation requests.
 ---
 
 # Implement a task end to end
 
-`/implement` turns one task into a supervised multi-thread workflow. This thread resolves the task and launches a dedicated T3 Code **orchestrator** thread. The orchestrator owns implementation, review, triage and fixes. It reports the final status back here.
+`/implement` turns one task into a supervised multi-thread workflow. This thread resolves the task and launches a dedicated T3 Code **orchestrator** thread. The orchestrator owns implementation and the review rounds; each round is one run of the `review-cycle` skill (review, triage, fixes). It reports the final status back here.
 
 The orchestrator never writes code. This thread never implements the task directly.
 
@@ -13,8 +13,8 @@ The orchestrator never writes code. This thread never implements the task direct
 
 - Confirm the core T3 MCP thread tools are available: `t3_thread_launch`, `t3_thread_read`, `t3_thread_wait`, `t3_thread_list`, `t3_thread_send`, `t3_pending_request`, `t3_worktree_status`. If one is missing, name it and stop; the workflow only runs in T3 Code.
   - `t3_pending_request` is required. It is the only way to read and answer a worker's question; without it a worker that asks something stalls forever. Do not start the workflow without it.
-- `t3_worktree_list`, `t3_environment_read`, `t3_thread_search` and `link_issue` are optional helpers; skip the step that needs one if it is missing. `t3_thread_search` is only used to recover worker thread IDs when the orchestrator state file is lost. Its fallback: search thread titles with `t3_thread_list` and the `IMPL -` / `REVIEW <n> -` / `EVALUATE -` / `FIX <n> -` prefixes, and if that is unavailable too, ask the user for the links — never launch a replacement worker to "find out".
-- Confirm the referenced skills exist: `review-changes`, `worth-it`, `fix-in-thread`. Check the client's skill list or `~/.claude/skills/<name>/SKILL.md` and `~/.agents/skills/<name>/SKILL.md`. If one is missing, name it and stop; do not fake the step.
+- `t3_worktree_list`, `t3_environment_read`, `t3_thread_search` and `link_issue` are optional helpers; skip the step that needs one if it is missing. `t3_thread_search` is only used to recover worker thread IDs when the orchestrator state file is lost. Its fallback: search thread titles with `t3_thread_list` and the `IMPL -` / `REVIEW <n>A -` / `REVIEW <n>B -` / `EVALUATE -` / `FIX <n> -` prefixes, and if that is unavailable too, ask the user for the links — never launch a replacement worker to "find out".
+- Confirm the referenced skills exist: `review-cycle`, `review-changes`, `worth-it`, `fix-in-thread`. Check the client's skill list or `~/.claude/skills/<name>/SKILL.md` and `~/.agents/skills/<name>/SKILL.md`. If one is missing, name it and stop; do not fake the step.
 - Read `references/orchestrator.md` from this skill folder (`~/.claude/skills/implement/references/orchestrator.md`, `~/.agents/skills/implement/references/orchestrator.md`, or the `agent-config` repo copy). It is the contract you will give the orchestrator.
 
 ## 1. Resolve the task
