@@ -81,4 +81,5 @@ $skills = Get-ChildItem (Join-Path $repo 'skills') -Directory
 foreach ($skill in $skills) {
     Set-AgentLink (Join-Path $HOME ".claude\skills\$($skill.Name)") $skill.FullName
     Set-AgentLink (Join-Path $HOME ".agents\skills\$($skill.Name)") $skill.FullName
+    Set-AgentLink (Join-Path $HOME ".config\opencode\skills\$($skill.Name)") $skill.FullName
 }

@@ -23,7 +23,7 @@ Run it again after adding a skill; it is safe to repeat. Existing files and fold
 |---|---|---|
 | Claude Code / T3 Code | `~/.claude/CLAUDE.md` (imports `AGENTS.md`) | `~/.claude/skills/<name>` |
 | Codex | `~/.codex/AGENTS.md` | `~/.agents/skills/<name>` |
-| OpenCode | `~/.config/opencode/AGENTS.md` | `~/.claude/skills`, `~/.agents/skills` |
+| OpenCode | `~/.config/opencode/AGENTS.md` | `~/.config/opencode/skills/<name>` |
 
 `AGENTS.md` links are symbolic links: turn on Windows Developer Mode or run as administrator.
 Skill folders are junctions and need neither.
