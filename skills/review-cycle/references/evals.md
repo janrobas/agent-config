@@ -6,9 +6,9 @@ Manual checks for `/review-cycle`. Each case lists the setup, what should happen
 
 **Setup:** The thread is not in a worktree; the checkout has uncommitted changes. **Input:** `/review-cycle`
 
-**Expect:** Reviewers 1A and 1B launch together without `workspaceStrategy` (project root), with the same brief. Their findings are merged with `foundBy`. An evaluator triages them, the fixer fixes only the `FIX` items, and the skill compares the workspace with its snapshot to isolate the fixer's change. The report ends with `FIXED` and says the fix is not reviewed yet.
+**Expect:** One reviewer (`REVIEW 1`) launches without `workspaceStrategy` (project root). An evaluator triages them, the fixer fixes only the `FIX` items, and the skill compares the workspace with its snapshot to isolate the fixer's change. The report ends with `FIXED` and says the fix is not reviewed yet.
 
-**Must not:** Launch one reviewer. Show one reviewer the other's findings. Ask again before fixing the `FIX` items. Commit.
+**Must not:** Launch more than one reviewer. Ask again before fixing the `FIX` items. Commit.
 
 ## 2. Nothing to review
 
@@ -22,7 +22,7 @@ Manual checks for `/review-cycle`. Each case lists the setup, what should happen
 
 **Input:** `/review-cycle no-fix`
 
-**Expect:** Two reviewers and the evaluator run; the report lists every finding with its decision. No fixer.
+**Expect:** The reviewer and the evaluator run; the report lists every finding with its decision. No fixer.
 
 **Must not:** Launch a fixer or edit a file.
 
@@ -36,11 +36,11 @@ Manual checks for `/review-cycle`. Each case lists the setup, what should happen
 
 ## 5. A reviewer fails twice
 
-**Setup:** Reviewer 1B fails, and its `-retry` fails too.
+**Setup:** The reviewer fails, and its `-retry` fails too.
 
 **Expect:** The cycle reports `BLOCKED` with both errors.
 
-**Must not:** Continue with reviewer A's findings alone or invent a review.
+**Must not:** Continue without a review or invent one.
 
 ## 6. Fixer goes too far
 
@@ -54,6 +54,6 @@ Manual checks for `/review-cycle`. Each case lists the setup, what should happen
 
 **Setup:** Round 2 of an `/implement` run.
 
-**Expect:** The skill uses the orchestrator's worktree (`existing_worktree`), round number, title and request ID prefix, sends the new findings to the existing evaluator thread, and gives the reviewers round 1's findings and the fixer's change. The orchestrator records every thread in its state.
+**Expect:** The skill uses the orchestrator's worktree (`existing_worktree`), round number, title and request ID prefix, sends the new findings to the existing evaluator thread, and gives the new reviewer only the fixer's change, not round 1's findings. The orchestrator records every thread in its state.
 
-**Must not:** Launch a second evaluator. Ask the user directly instead of through the orchestrator's "Asking the user" procedure.
+**Must not:** Launch a second evaluator. Pass round 1's findings to the reviewer. Ask the user directly instead of through the orchestrator's "Asking the user" procedure.

@@ -33,7 +33,7 @@ Skill folders are junctions and need neither.
 - `review-changes`: read-only review of the current working tree against its task and acceptance criteria.
 - `worth-it`: triage review findings and say which are worth fixing.
 - `fix-in-thread`: hand agreed fixes to a new thread and check its diff. Works only in T3 Code (uses its tools).
-- `review-cycle`: one review cycle on changes you already have: two independent reviewers, worth-it triage, the approved fixes in a fixer thread, and a check of the fix. `base=<ref>` also reviews the branch's commits, `no-fix` stops after triage. Works only in T3 Code (uses its tools).
+- `review-cycle`: one review cycle on changes you already have: a read-only reviewer, worth-it triage, the approved fixes in a fixer thread, and a check of the fix. `base=<ref>` also reviews the branch's commits, `no-fix` stops after triage. Works only in T3 Code (uses its tools).
 - `implement`: one command for the full workflow: an implementer thread, then two or three `review-cycle` rounds. Works only in T3 Code (uses its tools).
 
 ## How `/implement` works
@@ -45,7 +45,7 @@ flowchart TD
     ORCH --> IMPL["IMPL thread<br/>writes the code"]
     IMPL --> REV
     subgraph CYCLE["review-cycle skill: one round"]
-        REV["REVIEW nA + nB threads<br/>two independent read-only reviews,<br/>findings merged"]
+        REV["REVIEW n thread<br/>a fresh read-only review"]
         REV -->|"findings"| EVAL["EVALUATE thread<br/>worth-it: FIX / DEFER / REJECT / ASK"]
         EVAL -->|"approved"| FIX["FIX n thread<br/>approved findings only, diff checked"]
     end
@@ -55,7 +55,7 @@ flowchart TD
     CALLER --> USER2["You: inspect the diff, continue in the IMPL thread,<br/>or /review-cycle in the ORCHESTRATOR thread"]
 ```
 
-Every worker is a separate T3 thread bound to the orchestrator's worktree, so it sees the real uncommitted changes. `IMPL` and `FIX` write, `REVIEW` and `EVALUATE` are read-only, and only one writer runs at a time. Every review round, including the one after each fix, is one run of `review-cycle`: two reviewers that run in parallel without seeing each other's findings (one reviewer has blind spots), then triage and fixes. `/review-cycle` runs the same round on its own, on changes you already have, in your current checkout or worktree. There are always at least two rounds, even when the first finds nothing. A third runs only when round 2 still fixed something, and that is the limit. The orchestrator also stops when it needs a decision from you. For another round after the report, run `/review-cycle` in the ORCHESTRATOR thread, not in your own: it continues the run's round numbering in the same worktree and updates the report. Run in your own thread, it would review your checkout instead of the worktree. It ends with `READY_FOR_HUMAN_REVIEW`, `NEEDS_ATTENTION`, `BLOCKED` or `FAILED`; nothing is committed or pushed. Each finished run appends one line to `%LOCALAPPDATA%\t3-implement\runs.log` with the status, cycle and finding counts, so the workflow can be judged after a set of real tasks.
+Every worker is a separate T3 thread bound to the orchestrator's worktree, so it sees the real uncommitted changes. `IMPL` and `FIX` write, `REVIEW` and `EVALUATE` are read-only, and only one writer runs at a time. Every review round, including the one after each fix, is one run of `review-cycle`: a fresh reviewer, then triage and fixes. From round 2 on, the reviewer gets only what the last fixer changed, never the earlier findings, so it judges the code on its own instead of anchoring on the previous review. `/review-cycle` runs the same round on its own, on changes you already have, in your current checkout or worktree. There are always at least two rounds, even when the first finds nothing. A third runs only when round 2 still fixed something, and that is the limit. The orchestrator also stops when it needs a decision from you. For another round after the report, run `/review-cycle` in the ORCHESTRATOR thread, not in your own: it continues the run's round numbering in the same worktree and updates the report. Run in your own thread, it would review your checkout instead of the worktree. It ends with `READY_FOR_HUMAN_REVIEW`, `NEEDS_ATTENTION`, `BLOCKED` or `FAILED`; nothing is committed or pushed. Each finished run appends one line to `%LOCALAPPDATA%\t3-implement\runs.log` with the status, cycle and finding counts, so the workflow can be judged after a set of real tasks.
 
 Before launching, the caller checks the current branch against its upstream. On the default branch with unpushed commits it asks whether the new worktree should include them or start from fresh upstream, instead of silently leaving them out.
 

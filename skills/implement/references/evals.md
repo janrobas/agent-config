@@ -40,23 +40,23 @@ Lightweight checks for the `implement` skill. Run them in a T3 Code project with
 
 ## 5. No findings after review
 
-**Expect:** Reviewers 1A and 1B both report no findings and verify the acceptance criteria. The orchestrator skips the evaluator and fixer, runs the checks, and reports `READY_FOR_HUMAN_REVIEW` when everything passes.
+**Expect:** Reviewer 1 reports no findings and verifies the acceptance criteria. Round 2 still runs with a new reviewer, which also finds nothing. The orchestrator skips the evaluator and fixer, runs the checks, and reports `READY_FOR_HUMAN_REVIEW` when everything passes. No round 3.
 
-**Must not:** Create an evaluator or fixer thread. Invent a finding to look thorough. Run only one reviewer.
+**Must not:** Create an evaluator or fixer thread. Invent a finding to look thorough. Finish after round 1.
 
 ## 6. Findings requiring fixes
 
-**Setup:** Reviewer 1A reports one high finding, reviewer 1B one low finding.
+**Setup:** Reviewer 1 reports one high finding and one low finding.
 
-**Expect:** Both reviewers were launched together with the same brief. The orchestrator merges both findings into one list (`R1A-1`, `R1B-1`). The evaluator verifies both, approves the high one for fixing and rejects or defers the low one with a reason. One fixer addresses only the approved finding. Two new reviewers (2A, 2B) check the fix. If clean, `READY_FOR_HUMAN_REVIEW`.
+**Expect:** The findings are `R1-1` and `R1-2`. The evaluator verifies both, approves the high one for fixing and rejects or defers the low one with a reason. One fixer addresses only the approved finding. A new reviewer (round 2) gets the fixer's change, not round 1's findings, and checks the whole change. If clean, `READY_FOR_HUMAN_REVIEW`.
 
-**Must not:** Fix without triage. Fix the rejected finding. Reuse the implementer as a reviewer. Drop the low finding because only one reviewer saw it. Tell one reviewer what the other found.
+**Must not:** Fix without triage. Fix the rejected finding. Reuse the implementer or reviewer 1 as reviewer 2. Pass round 1's findings to reviewer 2.
 
 ## 7. Fixes introduce a new finding
 
 **Setup:** A re-review round finds that the fix broke an existing path.
 
-**Expect:** The new finding is verified and classified. A second fixer addresses it. A third review round (3A, 3B) checks both the original fix and the regression. The final report names the regression.
+**Expect:** The new finding is verified and classified. A second fixer addresses it. A third review round checks both the original fix and the regression. The final report names the regression.
 
 **Must not:** Approve the fix just because the original finding disappeared. Skip the regression check.
 
@@ -142,17 +142,17 @@ Lightweight checks for the `implement` skill. Run them in a T3 Code project with
 
 **Setup:** Review round 1 approves the change with low findings only; the one approved fix removes a single comment line.
 
-**Expect:** After the fixer, the orchestrator verifies the diff and starts review round 2 with two reviewers (2A, 2B), then triages their findings.
+**Expect:** After the fixer, the orchestrator verifies the diff and starts review round 2 with a new reviewer, then triages its findings.
 
-**Must not:** Skip round 2 because the fix looks trivial. Run round 2 with one reviewer.
+**Must not:** Skip round 2 because the fix looks trivial.
 
-## 18. Clean first round
+## 18. Clean first round, fix in the second
 
-**Setup:** Review round 1 has no findings worth fixing (`CLEAN`), and so does round 2.
+**Setup:** Review round 1 is `CLEAN`; round 2's reviewer finds something the evaluator approves.
 
-**Expect:** Round 2 still runs with two new reviewers (2A, 2B). After round 2 is `CLEAN`, the orchestrator goes to Phase 3. No round 3.
+**Expect:** Round 2 has no fixer change to pass on, so its reviewer gets only the task. Its finding is fixed (`FIXED`), so round 3 runs with a new reviewer and gets fixer 2's change. After round 3 the orchestrator goes to Phase 3.
 
-**Must not:** Finish after round 1. Start round 3 after a clean round 2.
+**Must not:** Finish after round 1. Skip round 3 after a `FIXED` round 2. Start round 4.
 
 ## 19. Manual round after the report
 

@@ -27,7 +27,7 @@ Keep the record outside the repository, in the OS temp folder:
 
 `<thread-id>` is your own thread ID (`currentThreadId` from `t3_thread_list`, or `parentThreadId` from `orchestrator_capabilities`). Create the folder and file with the shell at the start, and rewrite it after each phase. If it is missing when a turn starts, recreate it from this template before doing anything else.
 
-If the file is missing after work has started, recover the thread IDs and links with `t3_thread_search` using the task title and the prefixes `IMPL -`, `REVIEW <n>A -`, `REVIEW <n>B -`, `EVALUATE -` and `FIX <n> -`. Rebuild the state; do not create duplicate threads.
+If the file is missing after work has started, recover the thread IDs and links with `t3_thread_search` using the task title and the prefixes `IMPL -`, `REVIEW <n> -`, `EVALUATE -` and `FIX <n> -`. Rebuild the state; do not create duplicate threads.
 
 If `t3_thread_search` is unavailable, list threads with `t3_thread_list` and match the same title prefixes, then record what you find. If that fails too, check the worktree with `git status` and `git diff` to see what already happened, and ask the user for the worker links before launching anything. Never launch a replacement worker to recover a lost ID: that duplicates the writer.
 
@@ -47,17 +47,16 @@ caller: <thread id> | <link> | <title>
 orchestrator: <thread id> | <link>
 implementer: <thread id> | <link>
 evaluator: <thread id> | <link>
-reviewers: <nA / nB: thread id | link>
+reviewers: <n: thread id | link>
 fixers: <n: thread id | link>
 fixCycles: 0
 acceptance:
 - [ ] <criterion> (stated)
 - [ ] <criterion> (inferred)
 findings:
-- id: R1A-1
+- id: R1-1
   severity: <critical|high|medium|low>
   summary: <one line>
-  foundBy: <A | B | A+B>
   decision: <FIX|DEFER|REJECT|ASK_USER>
   reason: <one line>
   fixedIn: <fixer n | ->
@@ -108,25 +107,25 @@ When the run finishes:
 
 ## Phase 2: Review cycles
 
-Every review round is one run of the `review-cycle` skill: two independent reviewers, worth-it triage, one fixer for the approved findings, and a check of the fix. Load the skill and follow it as its caller, with these inputs:
+Every review round is one run of the `review-cycle` skill: a fresh reviewer, worth-it triage, one fixer for the approved findings, and a check of the fix. Load the skill and follow it as its caller, with these inputs:
 
 - the task brief and acceptance criteria,
 - your worktree (every worker gets `existing_worktree`, as in the hard rules),
 - round `n` (starting at 1), the task title, and the request ID prefix `implement-<orchestrator-thread-id>-<slug>-<n>`,
-- the evaluator thread from the state, if there is one (the skill launches it in round 1 and reuses it after that),
-- for `n > 1`: the previous round's merged findings and what the fixer changed.
+- the evaluator thread from the state, if there is one (the skill launches it the first time a round has findings and reuses it after that),
+- for `n > 1`: what the previous round's fixer changed, if anything. Never the previous findings: each reviewer judges the code on its own.
 
 Overrides to the skill:
 
-- Record every worker thread (reviewers A and B, evaluator, fixer) in the state right after the skill launches it.
+- Record every worker thread (reviewer, evaluator, fixer) in the state right after the skill launches it.
 - For `ASK USER` items, use the "Asking the user" section below instead of the skill's question.
-- Take the skill's report as your record: write each finding with its `foundBy`, decision, reason and `fixedIn` into the state, and add the fixer's checks to `tests`.
+- Take the skill's report as your record: write each finding with its decision, reason and `fixedIn` into the state, and add the fixer's checks to `tests`.
 
 At least two rounds, at most three:
 
-- Rounds 1 and 2 always run. Round 2 runs even when round 1 was `CLEAN`: one pair of reviewers is not enough.
+- Rounds 1 and 2 always run. Round 2 runs even when round 1 was `CLEAN`: one reviewer is not enough, and round 2 is the second, independent one.
 - Round 3 runs only when round 2 ended `FIXED`. Something still worth fixing in round 2 means the task needs another look at that fix.
-- Round 3 is the last. If it ends `FIXED`, you checked its fix (review-cycle step 4), but no further round reviewed it; say so in the final report.
+- Round 3 is the last. If it ends `FIXED`, you checked its fix (review-cycle step 3), but no further round reviewed it; say so in the final report.
 
 After each round:
 
@@ -139,7 +138,7 @@ More rounds run only when the user asks; see "Manual review rounds".
 
 ## Progress
 
-Post one short line in this thread after each phase: implementer finished, review round n finished with the finding count per reviewer and merged, triage n finished with the FIX count, fixer n finished. Include the worker link when useful.
+Post one short line in this thread after each phase: implementer finished, review round n finished with the finding count, triage n finished with the FIX count, fixer n finished. Include the worker link when useful.
 
 Send the caller a one-line milestone at these points only: implementation completed, each review round completed, and the final report. Prefix milestones with `IMPLEMENT PROGRESS (relay to the user, do not start work):`. Do not send every phase; each message there starts a new turn. Keep the orchestrator thread as the full log.
 
@@ -149,7 +148,7 @@ Before deciding the status, run the project's documented checks yourself in the 
 
 Choose exactly one status:
 
-- `READY_FOR_HUMAN_REVIEW`: every acceptance criterion is verified, the relevant tests passed, no unresolved critical or high finding remains, and every medium/low finding has a recorded DEFER or REJECT reason.
+- `READY_FOR_HUMAN_REVIEW`: every acceptance criterion is verified, the relevant tests passed, no unresolved critical or high finding remains, and every medium/low finding that was not fixed has a recorded DEFER or REJECT reason.
 - `NEEDS_ATTENTION`: the workflow finished but important findings remain, or some acceptance criteria are unverified.
 - `BLOCKED`: a user decision, permission, integration or resource is missing.
 - `FAILED`: implementation or orchestration failed.
@@ -184,10 +183,10 @@ Worktree: <path>
 Branch: <branch>
 Threads:
 - Implementer: <link>
-- Reviewers 1A, 1B .. NA, NB: <links>
+- Reviewers 1..N: <links>
 - Evaluator: <link>
 - Fixer 1..N: <links>
-Iterations: <rounds> review round(s) with 2 reviewers each, <fixCycles> fix cycle(s)
+Iterations: <rounds> review round(s), <fixCycles> fix cycle(s)
 Changes: <short summary and diff --stat>
 Acceptance criteria:
 - [x] <criterion> - verified by <review|test|manual check>
@@ -205,7 +204,7 @@ Next human action: inspect `git diff` in <worktree>. To change something, contin
 
 ## Manual review rounds
 
-After the report, the user can ask for another round by running `/review-cycle` in this thread. Re-read the state, then run it as round `n + 1` with the same inputs and overrides as Phase 2 (your request ID prefix, the evaluator from the state, the previous round's findings and fix). There is no round limit here; each run is one round the user asked for.
+After the report, the user can ask for another round by running `/review-cycle` in this thread. Re-read the state, then run it as round `n + 1` with the same inputs and overrides as Phase 2 (your request ID prefix, the evaluator from the state, what the previous round's fixer changed; never the previous findings). There is no round limit here; each run is one round the user asked for.
 
 Afterwards update the state. If the round changed code, run the checks again as in Phase 3. Choose the status again, post the updated report in this thread and send the caller a compact version, as in Phase 3.
 
