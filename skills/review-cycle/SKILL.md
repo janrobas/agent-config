@@ -17,7 +17,7 @@ From the user (all optional):
 
 From the implement orchestrator, which runs this skill for every round: the task brief, its worktree, the round number `n`, the title, a request ID prefix, the evaluator thread to reuse, and for `n > 1` the previous round's merged findings and what its fixer changed. Its contract overrides the parts it names.
 
-When the user runs `/review-cycle` in an implement ORCHESTRATOR thread, it is one more round of that run: follow the contract's "Manual review rounds" section.
+When the user runs `/review-cycle` in an implement ORCHESTRATOR thread, it is one more round of that run: follow the contract's "Manual review rounds" section. If the contract is no longer in the conversation, re-read it from the implement skill's `references/orchestrator.md` (`~/.claude/skills/implement/`, `~/.agents/skills/implement/`, or the `agent-config` repo).
 
 ## Before you start
 
