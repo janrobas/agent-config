@@ -12,10 +12,10 @@ One cycle on changes that already exist: one reviewer, worth-it triage, one fixe
 From the user (all optional):
 
 - Text after `/review-cycle`: what the changes are meant to do (task, ticket, acceptance criteria). Without it, use the most recent task in this conversation. If there is none, the reviewer judges the changes on its own (from the diff, the branch name and the commit messages); say so in its brief.
-- `base=<ref>`: also review the commits on this branch since `<ref>` (e.g. `base=master`). Without it, only the uncommitted working tree.
+- `base=<ref>`: also review the commits on this branch since `<ref>` (e.g. `base=master`). Without it, the base is chosen in "Before you start".
 - `no-fix`: stop after triage (review and worth-it only).
 
-From the implement orchestrator, which runs this skill for every round: the task brief, its worktree, the round number `n`, the title, a request ID prefix, the evaluator thread to reuse, and for `n > 1` what the previous round's fixer changed. Its contract overrides the parts it names.
+From the implement orchestrator, which runs this skill for every round: the task brief, its worktree, the round number `n`, the title, a request ID prefix, the evaluator thread to reuse, and for `n > 1` what the previous round's fixer changed. It never passes `base`: its review covers only the uncommitted working tree, because the worktree's branch can carry earlier commits that are not part of the task. Its contract overrides the parts it names.
 
 When the user runs `/review-cycle` in an implement ORCHESTRATOR thread, it is one more round of that run: follow the contract's "Manual review rounds" section. If the contract is no longer in the conversation, re-read it from the implement skill's `references/orchestrator.md` (`~/.claude/skills/implement/`, `~/.agents/skills/implement/`, or the `agent-config` repo).
 
@@ -24,8 +24,9 @@ When the user runs `/review-cycle` in an implement ORCHESTRATOR thread, it is on
 1. Load the tools with ToolSearch: `select:mcp__t3-code__t3_thread_launch,mcp__t3-code__t3_thread_wait,mcp__t3-code__t3_thread_read,mcp__t3-code__t3_thread_send,mcp__t3-code__t3_thread_list,mcp__t3-code__t3_pending_request,mcp__t3-code__t3_worktree_status,mcp__t3-code__t3_environment_read`. If one is missing, name it and stop. `t3_pending_request` is required: without it a worker that asks a question stalls forever.
 2. Check that the skills `review-changes`, `worth-it` and `fix-in-thread` exist (the client's skill list, `~/.claude/skills/<name>/SKILL.md` or `~/.agents/skills/<name>/SKILL.md`). If one is missing, name it and stop.
 3. Workspace: call `t3_worktree_status`. If `worktreePath` is set, every worker gets `workspaceStrategy: { type: "existing_worktree", worktreePath: "<worktreePath>" }`. Otherwise omit `workspaceStrategy`, so the worker uses the project root, which is this checkout. Below, the workspace is `worktreePath` or `projectWorkspaceRoot`.
-4. In the workspace run `git status --porcelain` (with `base`, also `git diff --stat <base>...HEAD`). If there is nothing to review, say so and stop.
-5. Names and IDs:
+4. Choose the base, unless the user gave `base` or the implement orchestrator is the caller. In the workspace find the default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, else `origin/main` or `origin/master`, whichever exists, else local `main` or `master`). If the current branch is not the default branch and `git rev-list --count <default>..HEAD` is above 0, set `base` to `git merge-base <default> HEAD`, so the review covers the whole branch. Otherwise there is no base and only the working tree is reviewed. Tell the user in one line what will be reviewed (e.g. `5 commits since origin/main + uncommitted changes`, or `uncommitted changes only`).
+5. In the workspace run `git status --porcelain` (with `base`, also `git diff --stat <base>...HEAD`). If there is nothing to review, say so and stop.
+6. Names and IDs:
    - Caller: `currentThreadId` from `t3_thread_list`; `environmentId` from `t3_environment_read`. Pass `delegatedFrom: { environmentId, threadId, title }` on every launch.
    - Title: `<ticket or branch>: <short summary>`.
    - Round `n`: 1, or the next number if this conversation already ran a cycle.

@@ -117,6 +117,7 @@ Every review round is one run of the `review-cycle` skill: a fresh reviewer, wor
 
 Overrides to the skill:
 
+- Never pass `base` and skip the skill's base choice: review only the uncommitted working tree. The worktree's branch can carry earlier commits that are not part of this task.
 - Record every worker thread (reviewer, evaluator, fixer) in the state right after the skill launches it.
 - For `ASK USER` items, use the "Asking the user" section below instead of the skill's question.
 - Take the skill's report as your record: write each finding with its decision, reason and `fixedIn` into the state, and add the fixer's checks to `tests`.

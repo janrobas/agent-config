@@ -33,7 +33,7 @@ Skill folders are junctions and need neither.
 - `review-changes`: read-only review of the current working tree against its task and acceptance criteria.
 - `worth-it`: triage review findings and say which are worth fixing.
 - `fix-in-thread`: hand agreed fixes to a new thread and check its diff. Works only in T3 Code (uses its tools).
-- `review-cycle`: one review cycle on changes you already have: a read-only reviewer, worth-it triage, the approved fixes in a fixer thread, and a check of the fix. `base=<ref>` also reviews the branch's commits, `no-fix` stops after triage. Works only in T3 Code (uses its tools).
+- `review-cycle`: one review cycle on changes you already have: a read-only reviewer, worth-it triage, the approved fixes in a fixer thread, and a check of the fix. On a feature branch it reviews the whole branch (commits since the default branch plus uncommitted changes), otherwise only the working tree; `base=<ref>` sets the base yourself, `no-fix` stops after triage. Works only in T3 Code (uses its tools).
 - `implement`: one command for the full workflow: an implementer thread, then two or three `review-cycle` rounds. Works only in T3 Code (uses its tools).
 
 ## How `/implement` works
