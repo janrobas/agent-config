@@ -47,6 +47,6 @@ Comments:
 
 Working with me:
 - Ask before adding a dependency (package, NuGet, npm ...).
-- Commit only when I ask. Commit message: `{JIRA KEY}: {Jira task title}` (e.g. `ABC-12: Prijava - dodaj osvežitev žetona`). I give the key and the title; if they are missing, ask, never invent them.
+- Commit only when I ask. If the project uses Jira (I give a key, or the branch name or recent commits look like `ABC-12: ...`), the message is `{JIRA KEY}: {Jira task title}` (e.g. `ABC-12: Prijava - dodaj osvežitev žetona`); never invent the key or title, ask if they are missing. Otherwise write a short message in the style of the recent commits and don't ask about Jira.
 - When you change how something works, update the project's AGENTS.md or CLAUDE.md (not for every new file).
 - My global instructions (this file) and my own skills live in my `agent-config` repo (`AGENTS.md`, `skills/<name>/SKILL.md`). Find the repo through the links: `~/.claude/CLAUDE.md` imports its `AGENTS.md`, and `~/.codex/AGENTS.md` and the folders in `~/.claude/skills` link to it. Change the files in the repo, never `~/.claude/CLAUDE.md` itself. A new skill goes into the repo's `skills/`, then run its `install.ps1`. The repo is public, so nothing company-related goes in.
