@@ -44,7 +44,7 @@ Read the code around each comment before judging it. The rules are the project's
 
 **Keep:**
 
-- It says *why*: a workaround, a deliberate choice, a known limitation, a gotcha, behaviour of an external system (API, backend, OS, Entra).
+- It says *why*: a workaround, a deliberate choice, a known limitation, a gotcha, behaviour of an external system (API, backend, OS, identity provider).
 - A contract the signature cannot say: what `null` means, units, who calls it, ordering, thread safety.
 - It explains an empty block on purpose (`catch (_) { // The error is shown by showReloadErrors. }`).
 - `TODO`s, license headers, and tool directives (`// ignore:`, `// eslint-disable`, `#pragma`, `// dart format off`, `#region` the tooling needs).

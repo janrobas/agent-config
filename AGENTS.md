@@ -20,7 +20,7 @@ Code style (readability over brevity):
 - Methods with a body use a block with `return`; expression bodies (`=>`) only for genuinely one-line getters and callbacks.
 
 Language:
-- Identifiers in English for technical things (`signIn`, `describeError`); domain terms in Slovenian, as in the API / backend (`vpis`, `predmet`). Don't translate model or field names.
+- Identifiers in English for technical things (`signIn`, `describeError`); domain terms in Slovenian, as in the API / backend (`narocilo`, `racun`). Don't translate model or field names.
 - Comments, TODOs, log and exception messages, and test names in Slovenian.
 
 Error handling:
@@ -42,7 +42,7 @@ Comments:
 - No section-divider comments, and no doc comments (/// <summary>, docstrings) on obvious members.
 - No commented-out code.
 - Only comment *why*, and only when it isn't obvious: a workaround, a deliberate choice, a known limitation. This should be rare. When in doubt, leave it out.
-- Comments are short full sentences (`// Entra ne vrne vedno novega refresh tokena, zato obdržimo starega.`). TODOs are `// TODO: Stavek.`. Plain punctuation, no `→` or `…`.
+- Comments are short full sentences (`// Strežnik ne vrne vedno novega refresh tokena, zato obdržimo starega.`). TODOs are `// TODO: Stavek.`. Plain punctuation, no `→` or `…`.
 - No helpers or parameters that nothing uses.
 
 Working with me:
