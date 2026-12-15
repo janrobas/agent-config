@@ -27,7 +27,7 @@ Keep the record outside the repository, in the OS temp folder:
 
 `<thread-id>` is your own thread ID (`currentThreadId` from `t3_thread_list`, or `parentThreadId` from `orchestrator_capabilities`). Create the folder and file with the shell at the start, and rewrite it after each phase. If it is missing when a turn starts, recreate it from this template before doing anything else.
 
-If the file is missing after work has started, recover the thread IDs and links with `t3_thread_search` using the task title and the prefixes `IMPL -`, `REVIEW <n> -`, `EVALUATE -` and `FIX <n> -`. Rebuild the state; do not create duplicate threads.
+If the file is missing after work has started, recover the thread IDs and links with `t3_thread_search` using the task title and the prefixes `IMPL -`, `REVIEW <n> -`, `EVALUATE -`, `FIX <n> -` and `COMMENTS -`. Rebuild the state; do not create duplicate threads.
 
 If `t3_thread_search` is unavailable, list threads with `t3_thread_list` and match the same title prefixes, then record what you find. If that fails too, check the worktree with `git status` and `git diff` to see what already happened, and ask the user for the worker links before launching anything. Never launch a replacement worker to recover a lost ID: that duplicates the writer.
 
@@ -49,6 +49,7 @@ implementer: <thread id> | <link>
 evaluator: <thread id> | <link>
 reviewers: <n: thread id | link>
 fixers: <n: thread id | link>
+commentCleaner: <thread id> | <link>
 fixCycles: 0
 acceptance:
 - [ ] <criterion> (stated)
@@ -145,7 +146,20 @@ Send the caller a one-line milestone at these points only: implementation comple
 
 ## Phase 3: Finish
 
-Before deciding the status, run the project's documented checks yourself in the worktree (from AGENTS.md/CLAUDE.md, or the package manifest). Do not run commands that update snapshots or rewrite tracked files. Record the exact command, who ran it and the result. If a check runs long, use the client's background command support and wait for it before finishing. If there is no documented test command, say so; do not claim tests passed.
+First, unless no files changed, remove useless comments. This is a writer, so no other worker may run. Launch one thread with `t3_thread_launch`:
+
+- `title`: `COMMENTS - <task title>`
+- `workspaceStrategy`: `{ type: "existing_worktree", worktreePath: "<path>" }`
+- `clientRequestId`: `implement-<orchestrator-thread-id>-<slug>-comments`
+- `delegatedFrom`: as for the implementer
+- `message`:
+  - `Load and follow the clean-comments skill (invoke /clean-comments if your client supports slash commands).`
+  - `Check only the uncommitted working tree in <worktree>; do not use a base.`
+  - `Change nothing but comments. Do not commit, push, create a PR or create other threads.`
+
+Record it in the state as `commentCleaner`, wait, then check its diff yourself: every line it removed is a comment or a blank line, and any other change is only formatting by the project's formatter (whitespace, line breaks), not code. If it changed code, report `NEEDS_ATTENTION` with the evidence; do not undo it yourself. Its borderline comments go into the final report as they are; do not ask the user about them.
+
+Then, before deciding the status, run the project's documented checks yourself in the worktree (from AGENTS.md/CLAUDE.md, or the package manifest). Do not run commands that update snapshots or rewrite tracked files. Record the exact command, who ran it and the result. If a check runs long, use the client's background command support and wait for it before finishing. If there is no documented test command, say so; do not claim tests passed.
 
 Choose exactly one status:
 
@@ -187,8 +201,10 @@ Threads:
 - Reviewers 1..N: <links>
 - Evaluator: <link>
 - Fixer 1..N: <links>
+- Comment cleanup: <link>
 Iterations: <rounds> review round(s), <fixCycles> fix cycle(s)
 Changes: <short summary and diff --stat>
+Comments: <removed n; borderline ones kept, with file:line>
 Acceptance criteria:
 - [x] <criterion> - verified by <review|test|manual check>
 - [ ] <criterion> - <why not verified>
