@@ -76,7 +76,7 @@ Fill the caller line from `t3_thread_list` (`currentThreadId`), `t3_thread_read`
    - No remote or no upstream: `baseRef` = the local committed HEAD, `startFromOrigin: false`.
    - If the user named a base, honor it.
    - Use `t3_worktree_list` only to confirm which ref is current and which is the default. Do not fetch, switch, reset, stash or clean to resolve this; those are the user's branches.
-4. Choose a branch name. Follow the project's convention if documented; otherwise `implement/<short-slug>` (include the ticket key when there is one). Slug: lowercase, hyphens, at most 40 characters.
+4. Choose a branch name. Follow the project's convention if documented; otherwise `<TICKET-KEY>-<short-slug>` (e.g. `ABC-12-prijava-osvezitev-zetona`), or just `<short-slug>` when there is no ticket. No `implement/` or other prefix. Keep the ticket key as written; the slug is lowercase, hyphens, at most 40 characters.
 
 If the task is an issue, use the issue title for the task title.
 
